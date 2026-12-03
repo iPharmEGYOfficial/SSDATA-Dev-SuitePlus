@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة التحكم المركزية - نظام الصيدلية (Ssdata)</title>
+  <style>
+    :root {
+      --bg: #f3f6f9;
+      --card: #ffffff;
+      --primary: #173f5f;
+      --accent: #176fa6;
+      --accent-hover: #125884;
+      --success: #1b7a3d;
+      --danger: #b42318;
+      --warn: #b54708;
+      --text: #101828;
+      --muted: #667085;
+      --border: #d0d5dd;
+      --row-alt: #f9fafb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .session-badge {
+      font-size: 0.88rem;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+
+    .container {
+      max-width: 1520px;
+      margin: 18px auto;
+      padding: 0 18px 36px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #344054;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: #eaecf0;
+      color: #101828;
+    }
+
+    .btn-secondary:hover { background: #d0d5dd; }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .kpi .label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi .value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .kpi .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 460px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #eaecf0;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #f2f4f7;
+      color: #101828;
+      font-weight: 700;
+      z-index: 1;
+    }
+
+    tr:nth-child(even) td { background: var(--row-alt); }
+
+    .num { text-align: left; font-variant-numeric: tabular-nums; }
+    .zero { color: var(--warn); font-weight: 600; }
+    .neg { color: var(--danger); font-weight: 700; }
+    .pos { color: var(--success); font-weight: 700; }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      min-height: 20px;
+    }
+
+    .status.ok { color: var(--success); }
+    .status.err { color: var(--danger); }
+    .status.info { color: var(--accent); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+      gap: 16px;
+    }
+
+    pre.contract-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>لوحة التحكم المركزية - نظام الصيدلية (Ssdata)</h1>
+    <div class="session-badge" id="sessionBadge">الحالة: غير مسجل الدخول</div>
+  </header>
+
+  <div class="container">
+    <!-- إعدادات الاتصال والجلسة -->
+    <div class="card">
+      <div class="card-title">
+        <span>الاتصال والجلسة</span>
+        <div class="actions">
+          <button class="btn btn-secondary btn-sm" onclick="checkHealth()">فحص صحة الـ API</button>
+          <button class="btn btn-primary btn-sm" onclick="refreshAll()">تحديث شامل للوحة</button>
+        </div>
+      </div>
+      <div class="grid-form">
+        <div class="field">
+          <label for="baseUrl">عنوان الخادم (API Base URL)</label>
+          <input id="baseUrl" type="text" value="http://localhost:5198" />
+        </div>
+        <div class="field">
+          <label for="userId">كود / اسم المستخدم</label>
+          <input id="userId" type="text" value="MS" />
+        </div>
+        <div class="field">
+          <label for="password">كلمة المرور</label>
+          <input id="password" type="password" value="123456" />
+        </div>
+        <div class="field">
+          <label for="branchCode">كود الفرع</label>
+          <input id="branchCode" type="text" value="100" />
+        </div>
+        <div class="field">
+          <label for="storeCode">كود المخزن</label>
+          <input id="storeCode" type="text" value="100" />
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" onclick="login()">تسجيل الدخول</button>
+          <button class="btn btn-secondary" onclick="logout()">خروج</button>
+        </div>
+      </div>
+      <div class="status info" id="authStatus">أدخل بيانات الدخول واضغط «تسجيل الدخول»، أو افحص حالة الخادم أولاً.</div>
+    </div>
+
+    <!-- مؤشرات الأداء السريعة -->
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">إجمالي سجلات الأرصدة</div>
+        <div class="value" id="kpiTotalBalances">0</div>
+        <div class="sub" id="kpiScopeSub">الفرع 100 | المخزن 100</div>
+      </div>
+      <div class="kpi">
+        <div class="label">قيمة المخزون بالتكلفة</div>
+        <div class="value" id="kpiCostValue">0.00</div>
+        <div class="sub">محسوبة من (الرصيد الحالي × متوسط التكلفة)</div>
+      </div>
+      <div class="kpi">
+        <div class="label">قيمة المخزون بسعر البيع</div>
+        <div class="value" id="kpiSaleValue">0.00</div>
+        <div class="sub">محسوبة من (الرصيد الحالي × سعر البيع)</div>
+      </div>
+      <div class="kpi">
+        <div class="label">أصناف رصيدها صفر أو أقل</div>
+        <div class="value" id="kpiZeroOrNeg">0</div>
+        <div class="sub" id="kpiCatalogSub">أصناف الكتالوج المحمّلة: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">أحدث هامش ربح شهري</div>
+        <div class="value" id="kpiLatestMargin">0.00</div>
+        <div class="sub" id="kpiLatestMonthSub">حسب آخر شهر متاح</div>
+      </div>
+      <div class="kpi">
+        <div class="label">فروق أرصدة / تنبيهات صلاحية</div>
+        <div class="value" id="kpiAuditAlerts">0 / 0</div>
+        <div class="sub">فروق المخزون | صلاحيات خلال 90 يوماً</div>
+      </div>
+    </div>
+
+    <!-- التبويبات -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="panel-stock" onclick="switchTab('panel-stock', this)">الأرصدة والكتالوج</button>
+      <button class="tab-btn" data-tab="panel-monthly" onclick="switchTab('panel-monthly', this)">التقرير الشهري والهوامش</button>
+      <button class="tab-btn" data-tab="panel-top-items" onclick="switchTab('panel-top-items', this)">أفضل الأصناف</button>
+      <button class="tab-btn" data-tab="panel-users" onclick="switchTab('panel-users', this)">أداء المستخدمين</button>
+      <button class="tab-btn" data-tab="panel-customers" onclick="switchTab('panel-customers', this)">العملاء والفواتير</button>
+      <button class="tab-btn" data-tab="panel-audit" onclick="switchTab('panel-audit', this)">فروق المخزون والصلاحيات</button>
+      <button class="tab-btn" data-tab="panel-tx" onclick="switchTab('panel-tx', this)">ترحيل حركة مخزون</button>
+      <button class="tab-btn" data-tab="panel-shift" onclick="switchTab('panel-shift', this)">الوردية والمبيعات اليومية</button>
+      <button class="tab-btn" data-tab="panel-clients" onclick="switchTab('panel-clients', this)">تكامل الويندوز والأندرويد</button>
+    </div>
+
+    <!-- 1. تبويب الأرصدة والكتالوج -->
+    <div class="tab-panel active" id="panel-stock">
+      <div class="card">
+        <div class="card-title">
+          <span>أرصدة المخزون</span>
+          <div class="actions">
+            <input id="stockFilter" type="text" placeholder="بحث بالاسم أو الكود..." oninput="renderStockTable()" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;" />
+            <label style="font-size:0.84rem;display:flex;align-items:center;gap:5px;">
+              <input id="onlyZeroOrNeg" type="checkbox" onchange="renderStockTable()" />
+              عرض الرصيد صفر/سالب فقط
+            </label>
+            <button class="btn btn-secondary btn-sm" onclick="exportTableData(stockData, 'stock_balances')">تصدير JSON</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportCsvData(stockData, 'stock_balances')">تصدير CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>كود الصنف</th>
+                <th>اسم الصنف</th>
+                <th>الفرع</th>
+                <th>المخزن</th>
+                <th class="num">الرصيد الحالي</th>
+                <th class="num">متوسط التكلفة</th>
+                <th class="num">سعر البيع</th>
+                <th>آخر تعديل</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="stockBody">
+              <tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد بيانات محمّلة بعد.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="status" id="stockStatus"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>كتالوج الأصناف</span>
+          <div class="actions">
+            <input id="itemSearch" type="text" placeholder="بحث في الكتالوج (اسم / كود / باركود)..." style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;min-width:240px;" />
+            <button class="btn btn-secondary btn-sm" onclick="loadItems()">بحث في الكتالوج</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>كود الصنف</th>
+                <th>اسم الصنف</th>
+                <th>الباركود</th>
+                <th>الوحدة</th>
+                <th class="num">التكلفة</th>
+                <th class="num">سعر البيع</th>
+                <th class="num">بالضريبة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody">
+              <tr><td colspan="8" style="text-align:center;color:var(--muted);">لم يتم تحميل الكتالوج بعد.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. تبويب التقرير الشهري والهوامش -->
+    <div class="tab-panel" id="panel-monthly">
+      <div class="card">
+        <div class="card-title">
+          <span>التقرير الشهري الشامل والهامش الربحي (GET /api/v1/reports/monthly-overview)</span>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm" onclick="loadMonthlyOverview()">تحديث التقرير الشهري</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportCsvData(monthlyData, 'monthly_overview')">تصدير CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الشهر</th>
+                <th class="num">فواتير البيع</th>
+                <th class="num">إجمالي المبيعات</th>
+                <th class="num">تكلفة الأصناف</th>
+                <th class="num">هامش الربح</th>
+                <th class="num">مرتجع العملاء</th>
+                <th class="num">فواتير الشراء</th>
+                <th class="num">إجمالي المشتريات</th>
+                <th class="num">مرتجع الموردين</th>
+                <th class="num">فائض الجرد (50)</th>
+                <th class="num">عجز الجرد (150)</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyBody">
+              <tr><td colspan="11" style="text-align:center;color:var(--muted);">اضغط «تحديث التقرير الشهري» لعرض البيانات.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="status" id="monthlyStatus"></div>
+      </div>
+    </div>
+
+    <!-- 3. تبويب أفضل الأصناف -->
+    <div class="tab-panel" id="panel-top-items">
+      <div class="card">
+        <div class="card-title">
+          <span>أفضل الأصناف مبيعاً وربحية (GET /api/v1/reports/top-items)</span>
+          <div class="actions">
+            <label style="font-size:0.84rem;">العدد (Top):
+              <input id="topItemsLimit" type="number" min="1" max="200" value="30" style="width:75px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;" />
+            </label>
+            <button class="btn btn-primary btn-sm" onclick="loadTopItems()">تحديث الأصناف</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportCsvData(topItemsData, 'top_items')">تصدير CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>كود الصنف</th>
+                <th>اسم الصنف</th>
+                <th>الباركود الرئيسي</th>
+                <th class="num">عدد الفواتير</th>
+                <th class="num">الكمية المباعة</th>
+                <th class="num">إجمالي المبيعات</th>
+                <th class="num">إجمالي التكلفة</th>
+                <th class="num">مجمل الربح</th>
+                <th class="num">الرصيد الحالي</th>
+              </tr>
+            </thead>
+            <tbody id="topItemsBody">
+              <tr><td colspan="9" style="text-align:center;color:var(--muted);">اضغط «تحديث الأصناف» لعرض البيانات.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="status" id="topItemsStatus"></div>
+      </div>
+    </div>
+
+    <!-- 4. تبويب أداء المستخدمين -->
+    <div class="tab-panel" id="panel-users">
+      <div class="card">
+        <div class="card-title">
+          <span>أداء المستخدمين والكاشير (GET /api/v1/reports/users-performance)</span>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm" onclick="loadUsersPerformance()">تحديث أداء المستخدمين</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportCsvData(usersPerfData, 'users_performance')">تصدير CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>كود المستخدم</th>
+                <th>اسم المستخدم</th>
+                <th>المجموعة</th>
+                <th class="num">فواتير البيع</th>
+                <th class="num">قيمة المبيعات</th>
+                <th class="num">عدد المرتجعات</th>
+                <th class="num">قيمة المرتجعات</th>
+                <th class="num">فواتير الشراء</th>
+                <th class="num">قيمة المشتريات</th>
+                <th>آخر نشاط</th>
+              </tr>
+            </thead>
+            <tbody id="usersPerfBody">
+              <tr><td colspan="10" style="text-align:center;color:var(--muted);">اضغط «تحديث أداء المستخدمين» لعرض البيانات.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="status" id="usersPerfStatus"></div>
+      </div>
+    </div>
+
+    <!-- 5. تبويب العملاء والفواتير -->
+    <div class="tab-panel" id="panel-customers">
+      <div class="card">
+        <div class="card-title">
+          <span>ملخص العملاء وحجم الفواتير والمدفوعات (GET /api/v1/reports/customers-summary)</span>
+          <div class="actions">
+            <label style="font-size:0.84rem;">العدد (Top):
+              <input id="topCustomersLimit" type="number" min="1" max="200" value="30" style="width:75px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;" />
+            </label>
+            <button class="btn btn-primary btn-sm" onclick="loadCustomersSummary()">تحديث العملاء</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportCsvData(customersData, 'customers_summary')">تصدير CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>كود العميل</th>
+                <th>اسم العميل</th>
+                <th>الجوال</th>
+                <th>المنطقة</th>
+                <th>العنوان</th>
+                <th class="num">عدد الفواتير</th>
+                <th class="num">إجمالي الفواتير</th>
+                <th class="num">المدفوع</th>
+                <th class="num">المتبقي</th>
+                <th>آخر طلب</th>
+              </tr>
+            </thead>
+            <tbody id="customersBody">
+              <tr><td colspan="10" style="text-align:center;color:var(--muted);">اضغط «تحديث العملاء» لعرض البيانات.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="status" id="customersStatus"></div>
+      </div>
+    </div>
+
+    <!-- 6. تبويب فروق المخزون والصلاحيات -->
+    <div class="tab-panel" id="panel-audit">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">
+            <span>فروق الأرصدة (stkbal vs stkbalexpiry)</span>
+            <button class="btn btn-primary btn-sm" onclick="loadDiscrepancies()">تحديث الفروق</button>
+          </div>
+          <div class="table-wrap" style="max-height:360px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>المخزن</th>
+                  <th>كود الصنف</th>
+                  <th>اسم الصنف</th>
+                  <th class="num">رصيد stkbal</th>
+                  <th class="num">رصيد الصلاحيات</th>
+                  <th class="num">الفرق</th>
+                </tr>
+              </thead>
+              <tbody id="discrepanciesBody">
+                <tr><td colspan="6" style="text-align:center;color:var(--muted);">اضغط «تحديث الفروق» لعرض البيانات.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="status" id="discrepanciesStatus"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>أصناف منتهية أو قريبة الانتهاء</span>
+            <div class="actions">
+              <label style="font-size:0.82rem;">خلال (يوم):
+                <input id="expiryDaysAhead" type="number" min="1" max="730" value="90" style="width:70px;padding:5px 7px;border:1px solid var(--border);border-radius:6px;" />
+              </label>
+              <button class="btn btn-primary btn-sm" onclick="loadExpiringStock()">تحديث الصلاحيات</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:360px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>كود الصنف</th>
+                  <th>اسم الصنف</th>
+                  <th>تاريخ الانتهاء</th>
+                  <th class="num">الكمية</th>
+                  <th class="num">تكلفة معرضة للخطر</th>
+                  <th class="num">الأيام المتبقية</th>
+                </tr>
+              </thead>
+              <tbody id="expiringBody">
+                <tr><td colspan="6" style="text-align:center;color:var(--muted);">اضغط «تحديث الصلاحيات» لعرض البيانات.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="status" id="expiringStatus"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. تبويب ترحيل حركة مخزون -->
+    <div class="tab-panel" id="panel-tx">
+      <div class="card">
+        <div class="card-title">ترحيل حركة مخزون (POST /api/v1/stock/transactions)</div>
+        <div class="grid-form">
+          <div class="field">
+            <label for="txBranch">كود الفرع</label>
+            <input id="txBranch" type="text" value="100" />
+          </div>
+          <div class="field">
+            <label for="txStore">كود المخزن</label>
+            <input id="txStore" type="text" value="100" />
+          </div>
+          <div class="field">
+            <label for="txDocCode">كود المستند</label>
+            <input id="txDocCode" type="text" value="ADJ" />
+          </div>
+          <div class="field">
+            <label for="txDocNumber">رقم المستند</label>
+            <input id="txDocNumber" type="number" step="1" value="1" />
+          </div>
+          <div class="field">
+            <label for="txDocDate">تاريخ المستند</label>
+            <input id="txDocDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="txItemCode">كود الصنف</label>
+            <input id="txItemCode" type="text" placeholder="مثال: 302455" />
+          </div>
+          <div class="field">
+            <label for="txQtyDelta">فرق الكمية (+/-)</label>
+            <input id="txQtyDelta" type="number" step="0.01" value="0" />
+          </div>
+          <div class="field">
+            <label for="txUnitPrice">سعر الوحدة</label>
+            <input id="txUnitPrice" type="number" step="0.01" value="0" />
+          </div>
+          <div class="field">
+            <label for="txSalePrice">سعر البيع</label>
+            <input id="txSalePrice" type="number" step="0.01" value="0" />
+          </div>
+          <div class="field">
+            <label for="txExpiryDate">تاريخ صلاحية الصنف (اختياري)</label>
+            <input id="txExpiryDate" type="date" />
+          </div>
+        </div>
+        <div class="actions" style="margin-top:14px;">
+          <button class="btn btn-primary" onclick="postStockTx()">ترحيل الحركة</button>
+          <button class="btn btn-secondary" onclick="resetTxForm()">تفريغ الحقول</button>
+        </div>
+        <div class="status" id="txStatus"></div>
+      </div>
+    </div>
+
+    <!-- 8. تبويب إقفال الوردية والمبيعات اليومية -->
+    <div class="tab-panel" id="panel-shift">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">إقفال الوردية (POST /api/v1/shifts/close)</div>
+          <div class="grid-form">
+            <div class="field">
+              <label for="shBranch">كود الفرع</label>
+              <input id="shBranch" type="text" value="100" />
+            </div>
+            <div class="field">
+              <label for="shCashier">كود الكاشير</label>
+              <input id="shCashier" type="text" value="11" />
+            </div>
+            <div class="field">
+              <label for="shPayType">نوع الدفع</label>
+              <input id="shPayType" type="text" value="CASH" />
+            </div>
+            <div class="field">
+              <label for="shCashInHand">النقدية باليد</label>
+              <input id="shCashInHand" type="number" step="0.01" value="0" />
+            </div>
+            <div class="field">
+              <label for="shSales">إجمالي المبيعات</label>
+              <input id="shSales" type="number" step="0.01" value="0" oninput="calcShiftNet()" />
+            </div>
+            <div class="field">
+              <label for="shReturns">إجمالي المرتجع</label>
+              <input id="shReturns" type="number" step="0.01" value="0" oninput="calcShiftNet()" />
+            </div>
+          </div>
+          <div class="actions" style="margin-top:14px;">
+            <button class="btn btn-primary" onclick="closeShift()">إقفال الوردية</button>
+            <span id="shNetLabel" style="font-weight:700;color:var(--accent);">الصافي: 0.00</span>
+          </div>
+          <div class="status" id="shStatus"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>ملخص المبيعات اليومية</span>
+            <div class="actions">
+              <input id="salesDate" type="date" />
+              <button class="btn btn-secondary btn-sm" onclick="loadDailySales()">تحديث التقرير</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:280px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>المستند</th>
+                  <th>الدفع</th>
+                  <th>المستخدم</th>
+                  <th class="num">الإجمالي</th>
+                </tr>
+              </thead>
+              <tbody id="salesBody">
+                <tr><td colspan="5" style="text-align:center;color:var(--muted);">اضغط «تحديث التقرير» لعرض ملخص المبيعات.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. تبويب تكامل الويندوز والأندرويد -->
+    <div class="tab-panel" id="panel-clients">
+      <div class="card">
+        <div class="card-title">عقد الـ API الموحد لتطبيقات Windows Forms وAndroid</div>
+        <p style="margin-top:0;color:var(--muted);font-size:0.9rem;">
+          تعتمد كافة الواجهات على نفس نقطة الدخول والمصادقة (JWT Bearer) والعقود الموحدة في <code>Ssdata.Api</code>:
+        </p>
+        <pre class="contract-box">Base URL (Local): http://localhost:5198
+
+Auth &amp; Health:
+  GET  /api/v1/health
+  POST /api/v1/auth/login            -&gt; { userId, password } =&gt; { token, userCode, userGroup, branchCode, storeCode }
+
+Catalog &amp; Stock Operations:
+  GET  /api/v1/items?search=&amp;page=1&amp;pageSize=50
+  GET  /api/v1/stock/balances?branchCode=100&amp;storeCode=100&amp;itemCode=
+  POST /api/v1/stock/transactions    -&gt; { branchCode, docCode, docNumber, docDate, storeCode, itemCode, qtyDelta, unitPrice, salePrice, itemExpiryDate }
+  POST /api/v1/shifts/close          -&gt; { branchCode, cashierCode, paymentType, transTime, moneyValue1, moneyValue2, uptoSalesDocNumber, userCashInHand, moneyValueSales, moneyValueRet, currency, rateAvg, bankCode }
+
+Analytics &amp; Audit Endpoints:
+  GET  /api/v1/reports/sales-daily?branchCode=100&amp;date=YYYY-MM-DD
+  GET  /api/v1/reports/monthly-overview
+  GET  /api/v1/reports/top-items?top=30
+  GET  /api/v1/reports/users-performance
+  GET  /api/v1/reports/customers-summary?top=30
+  GET  /api/v1/stock/discrepancies?top=30
+  GET  /api/v1/stock/expiring?daysAhead=90&amp;top=30</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = null;
+    let session = null;
+    let stockData = [];
+    let itemsData = [];
+    let monthlyData = [];
+    let topItemsData = [];
+    let usersPerfData = [];
+    let customersData = [];
+    let discrepanciesData = [];
+    let expiringData = [];
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    document.getElementById("txDocDate").value = todayIso;
+    document.getElementById("salesDate").value = todayIso;
+
+    function getBaseUrl() {
+      return document.getElementById("baseUrl").value.trim().replace(/\/+$/, "");
+    }
+
+    function setStatus(id, msg, type = "info") {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `status ${type}`;
+      el.textContent = msg;
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtInt(n) {
+      return Number(n || 0).toLocaleString("en-US");
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob(["\uFEFF" + content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportTableData(rows, prefix) {
+      if (!rows || !rows.length) return;
+      downloadFile(JSON.stringify(rows, null, 2), `${prefix}_${todayIso}.json`, "application/json;charset=utf-8");
+    }
+
+    function exportCsvData(rows, prefix) {
+      if (!rows || !rows.length) return;
+      const headers = Object.keys(rows[0]);
+      const escape = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [
+        headers.map(escape).join(","),
+        ...rows.map(r => headers.map(h => escape(r[h])).join(","))
+      ];
+      downloadFile(lines.join("\r\n"), `${prefix}_${todayIso}.csv`, "text/csv;charset=utf-8");
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(`${getBaseUrl()}/${path.replace(/^\/+/, "")}`, {
+        ...options,
+        headers
+      });
+
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+
+      if (!res.ok) {
+        const errMsg = (data && (data.error || data.message)) || text || `HTTP ${res.status}`;
+        throw new Error(typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg));
+      }
+      return data;
+    }
+
+    async function checkHealth() {
+      try {
+        setStatus("authStatus", "جاري فحص صحة الخادم...", "info");
+        const res = await apiFetch("/api/v1/health");
+        setStatus("authStatus", `الخادم سليم (${res.status}) - قاعدة البيانات: ${res.database}`, "ok");
+      } catch (err) {
+        setStatus("authStatus", `تعذر الاتصال بالخادم: ${err.message}`, "err");
+      }
+    }
+
+    async function login() {
+      const userId = document.getElementById("userId").value.trim();
+      const password = document.getElementById("password").value;
+      if (!userId || !password) {
+        setStatus("authStatus", "يرجى إدخال اسم المستخدم وكلمة المرور.", "err");
+        return;
+      }
+
+      try {
+        setStatus("authStatus", "جاري تسجيل الدخول...", "info");
+        const data = await apiFetch("/api/v1/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ userId, password })
+        });
+        token = data.token;
+        session = data;
+
+        if (data.branchCode) {
+          document.getElementById("branchCode").value = data.branchCode;
+          document.getElementById("txBranch").value = data.branchCode;
+          document.getElementById("shBranch").value = data.branchCode;
+        }
+        if (data.storeCode) {
+          document.getElementById("storeCode").value = data.storeCode;
+          document.getElementById("txStore").value = data.storeCode;
+        }
+        if (data.userCode) {
+          document.getElementById("shCashier").value = data.userCode;
+        }
+
+        document.getElementById("sessionBadge").textContent =
+          `المستخدم: ${data.userId} (${data.userCode}) | المجموعة: ${data.userGroup} | الفرع: ${data.branchCode} | المخزن: ${data.storeCode || "-"}`;
+        setStatus("authStatus", "تم تسجيل الدخول بنجاح.", "ok");
+        await refreshAll();
+      } catch (err) {
+        setStatus("authStatus", `فشل تسجيل الدخول: ${err.message}`, "err");
+      }
+    }
+
+    function logout() {
+      token = null;
+      session = null;
+      document.getElementById("sessionBadge").textContent = "الحالة: غير مسجل الدخول";
+      setStatus("authStatus", "تم تسجيل الخروج.", "info");
+    }
+
+    async function refreshAll() {
+      if (!token) {
+        setStatus("authStatus", "يرجى تسجيل الدخول أولاً.", "err");
+        return;
+      }
+      await Promise.all([
+        loadStock(),
+        loadItems(),
+        loadDailySales(),
+        loadMonthlyOverview(),
+        loadTopItems(),
+        loadUsersPerformance(),
+        loadCustomersSummary(),
+        loadDiscrepancies(),
+        loadExpiringStock()
+      ]);
+      updateKpis();
+    }
+
+    async function loadStock() {
+      const branch = document.getElementById("branchCode").value.trim();
+      const store = document.getElementById("storeCode").value.trim();
+      document.getElementById("kpiScopeSub").textContent = `الفرع ${branch || "-"} | المخزن ${store || "-"}`;
+
+      try {
+        setStatus("stockStatus", "جاري تحميل أرصدة المخزون...", "info");
+        const qs = `branchCode=${encodeURIComponent(branch)}${store ? `&storeCode=${encodeURIComponent(store)}` : ""}`;
+        stockData = await apiFetch(`/api/v1/stock/balances?${qs}`);
+        renderStockTable();
+        updateKpis();
+        setStatus("stockStatus", `تم تحميل ${stockData.length} سجل رصيد.`, "ok");
+      } catch (err) {
+        setStatus("stockStatus", `خطأ في جلب الأرصدة: ${err.message}`, "err");
+      }
+    }
+
+    function renderStockTable() {
+      const q = document.getElementById("stockFilter").value.trim().toLowerCase();
+      const onlyZeroNeg = document.getElementById("onlyZeroOrNeg").checked;
+
+      const filtered = stockData.filter(r => {
+        const qty = Number(r.nowQty || 0);
+        if (onlyZeroNeg && qty > 0) return false;
+        if (!q) return true;
+        return String(r.itemCode || "").toLowerCase().includes(q) ||
+               String(r.itemName || "").toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById("stockBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد سجلات مطابقة.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.slice(0, 500).map(r => {
+        const qty = Number(r.nowQty || 0);
+        const qtyClass = qty < 0 ? "neg" : (qty === 0 ? "zero" : "");
+        const dt = r.modifLastUpdate ? String(r.modifLastUpdate).slice(0, 10) : "-";
+        return `
+          <tr>
+            <td>${r.itemCode || ""}</td>
+            <td>${r.itemName || ""}</td>
+            <td>${r.branchCode || ""}</td>
+            <td>${r.storeCode || ""}</td>
+            <td class="num ${qtyClass}">${fmtNum(qty)}</td>
+            <td class="num">${fmtNum(r.nowCostPrice)}</td>
+            <td class="num">${fmtNum(r.salePrice)}</td>
+            <td>${dt}</td>
+            <td><button class="btn btn-secondary btn-sm" onclick="prepareTxFromStock('${r.itemCode}', ${Number(r.nowCostPrice || 0)}, ${Number(r.salePrice || 0)})">ترحيل حركة</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function loadItems() {
+      try {
+        const search = document.getElementById("itemSearch").value.trim();
+        const qs = `page=1&pageSize=200${search ? `&search=${encodeURIComponent(search)}` : ""}`;
+        itemsData = await apiFetch(`/api/v1/items?${qs}`);
+        document.getElementById("kpiCatalogSub").textContent = `أصناف الكتالوج المحمّلة: ${itemsData.length}`;
+
+        const tbody = document.getElementById("itemsBody");
+        if (!itemsData.length) {
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);">لا توجد أصناف مطابقة.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = itemsData.map(i => `
+          <tr>
+            <td>${i.itemCode || ""}</td>
+            <td>${i.itemName || ""}</td>
+            <td>${i.primaryBarcode || ""}</td>
+            <td>${i.unitName || ""}</td>
+            <td class="num">${fmtNum(i.costPrice)}</td>
+            <td class="num">${fmtNum(i.salePrice)}</td>
+            <td class="num">${fmtNum(i.salePriceWithTax)}</td>
+            <td><button class="btn btn-secondary btn-sm" onclick="prepareTxFromStock('${i.itemCode}', ${Number(i.costPrice || 0)}, ${Number(i.salePriceWithTax > 0 ? i.salePriceWithTax : i.salePrice || 0)})">نقل للحركة</button></td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        setStatus("stockStatus", `خطأ في جلب الكتالوج: ${err.message}`, "err");
+      }
+    }
+
+    async function loadMonthlyOverview() {
+      if (!token) return;
+      try {
+        setStatus("monthlyStatus", "جاري تحميل التقرير الشهري...", "info");
+        monthlyData = await apiFetch("/api/v1/reports/monthly-overview");
+        const tbody = document.getElementById("monthlyBody");
+
+        if (!monthlyData || !monthlyData.length) {
+          tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--muted);">لا توجد بيانات شهرية.</td></tr>`;
+          return;
+        }
+
+        const latest = monthlyData[0];
+        document.getElementById("kpiLatestMargin").textContent = fmtNum(latest.grossMarginFromItemCost);
+        document.getElementById("kpiLatestMonthSub").textContent = `الشهر ${latest.yearMonth} | مبيعات ${fmtNum(latest.totalSalesValue)}`;
+
+        tbody.innerHTML = monthlyData.map(m => `
+          <tr>
+            <td>${m.yearMonth || ""}</td>
+            <td class="num">${fmtInt(m.salesInvoicesCount)}</td>
+            <td class="num">${fmtNum(m.totalSalesValue)}</td>
+            <td class="num">${fmtNum(m.itemMasterCostTotal)}</td>
+            <td class="num pos">${fmtNum(m.grossMarginFromItemCost)}</td>
+            <td class="num">${fmtNum(m.customerReturnsValue)}</td>
+            <td class="num">${fmtInt(m.purchaseInvoicesCount)}</td>
+            <td class="num">${fmtNum(m.totalPurchasesValue)}</td>
+            <td class="num">${fmtNum(m.supplierReturnsValue)}</td>
+            <td class="num pos">${fmtNum(m.inventorySurplusValue)}</td>
+            <td class="num neg">${fmtNum(m.inventoryShortageValue)}</td>
+          </tr>
+        `).join("");
+
+        setStatus("monthlyStatus", `تم تحميل ${monthlyData.length} شهراً.`, "ok");
+      } catch (err) {
+        setStatus("monthlyStatus", `خطأ في التقرير الشهري: ${err.message}`, "err");
+      }
+    }
+
+    async function loadTopItems() {
+      if (!token) return;
+      const top = Number(document.getElementById("topItemsLimit").value || 30);
+      try {
+        setStatus("topItemsStatus", "جاري تحميل أفضل الأصناف...", "info");
+        topItemsData = await apiFetch(`/api/v1/reports/top-items?top=${encodeURIComponent(top)}`);
+        const tbody = document.getElementById("topItemsBody");
+
+        if (!topItemsData || !topItemsData.length) {
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد أصناف.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = topItemsData.map(x => `
+          <tr>
+            <td>${x.itemCode || ""}</td>
+            <td>${x.itemName || ""}</td>
+            <td>${x.mainBarcode || "-"}</td>
+            <td class="num">${fmtInt(x.invoicesCount)}</td>
+            <td class="num">${fmtNum(x.totalSoldQty)}</td>
+            <td class="num">${fmtNum(x.totalSalesValue)}</td>
+            <td class="num">${fmtNum(x.totalCostValue)}</td>
+            <td class="num pos">${fmtNum(x.grossProfit)}</td>
+            <td class="num">${fmtNum(x.currentStockQty)}</td>
+          </tr>
+        `).join("");
+
+        setStatus("topItemsStatus", `تم تحميل أفضل ${topItemsData.length} صنفاً.`, "ok");
+      } catch (err) {
+        setStatus("topItemsStatus", `خطأ في جلب أفضل الأصناف: ${err.message}`, "err");
+      }
+    }
+
+    async function loadUsersPerformance() {
+      if (!token) return;
+      try {
+        setStatus("usersPerfStatus", "جاري تحميل أداء المستخدمين...", "info");
+        usersPerfData = await apiFetch("/api/v1/reports/users-performance");
+        const tbody = document.getElementById("usersPerfBody");
+
+        if (!usersPerfData || !usersPerfData.length) {
+          tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--muted);">لا توجد بيانات مستخدمين.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = usersPerfData.map(u => {
+          const dt = u.lastActivityTime ? String(u.lastActivityTime).replace("T", " ").slice(0, 16) : "-";
+          return `
+            <tr>
+              <td>${u.userCode || ""}</td>
+              <td>${u.userId || ""}</td>
+              <td>${u.userGroup || "-"}</td>
+              <td class="num">${fmtInt(u.salesInvoicesCount)}</td>
+              <td class="num">${fmtNum(u.totalSalesValue)}</td>
+              <td class="num">${fmtInt(u.customerReturnsCount)}</td>
+              <td class="num neg">${fmtNum(u.customerReturnsValue)}</td>
+              <td class="num">${fmtInt(u.purchaseInvoicesCount)}</td>
+              <td class="num">${fmtNum(u.totalPurchasesValue)}</td>
+              <td>${dt}</td>
+            </tr>
+          `;
+        }).join("");
+
+        setStatus("usersPerfStatus", `تم تحميل ${usersPerfData.length} مستخدماً.`, "ok");
+      } catch (err) {
+        setStatus("usersPerfStatus", `خطأ في جلب أداء المستخدمين: ${err.message}`, "err");
+      }
+    }
+
+    async function loadCustomersSummary() {
+      if (!token) return;
+      const top = Number(document.getElementById("topCustomersLimit").value || 30);
+      try {
+        setStatus("customersStatus", "جاري تحميل بيانات العملاء...", "info");
+        customersData = await apiFetch(`/api/v1/reports/customers-summary?top=${encodeURIComponent(top)}`);
+        const tbody = document.getElementById("customersBody");
+
+        if (!customersData || !customersData.length) {
+          tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--muted);">لا توجد بيانات عملاء.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = customersData.map(c => {
+          const total = Number(c.totalInvoicesValue || 0);
+          const paid = Number(c.totalPaidValue || 0);
+          const rem = total - paid;
+          const dt = c.lastOrderTime ? String(c.lastOrderTime).replace("T", " ").slice(0, 16) : "-";
+          return `
+            <tr>
+              <td>${c.branchCustCode || ""}</td>
+              <td>${c.branchCustName || ""}</td>
+              <td>${c.mobileNo || "-"}</td>
+              <td>${c.zoneName || "-"}</td>
+              <td>${c.streetName1 || "-"}</td>
+              <td class="num">${fmtInt(c.invoicesCount)}</td>
+              <td class="num">${fmtNum(total)}</td>
+              <td class="num pos">${fmtNum(paid)}</td>
+              <td class="num ${rem > 0 ? "warn" : ""}">${fmtNum(rem)}</td>
+              <td>${dt}</td>
+            </tr>
+          `;
+        }).join("");
+
+        setStatus("customersStatus", `تم تحميل ${customersData.length} عميلاً.`, "ok");
+      } catch (err) {
+        setStatus("customersStatus", `خطأ في جلب بيانات العملاء: ${err.message}`, "err");
+      }
+    }
+
+    async function loadDiscrepancies() {
+      if (!token) return;
+      try {
+        setStatus("discrepanciesStatus", "جاري فحص فروق المخزون...", "info");
+        discrepanciesData = await apiFetch("/api/v1/stock/discrepancies?top=50");
+        const tbody = document.getElementById("discrepanciesBody");
+
+        if (!discrepanciesData || !discrepanciesData.length) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد فروق مخزون.</td></tr>`;
+        } else {
+          tbody.innerHTML = discrepanciesData.map(d => {
+            const diff = Number(d.qtyDiff || 0);
+            return `
+              <tr>
+                <td>${d.storeCode || ""}</td>
+                <td>${d.itemCode || ""}</td>
+                <td>${d.itemName || ""}</td>
+                <td class="num">${fmtNum(d.stkBalQty)}</td>
+                <td class="num">${fmtNum(d.stkBalExpiryQty)}</td>
+                <td class="num ${diff < 0 ? "neg" : "zero"}">${fmtNum(diff)}</td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        updateAuditKpi();
+        setStatus("discrepanciesStatus", `تم فحص ${discrepanciesData.length} صنفاً بفروق.`, "ok");
+      } catch (err) {
+        setStatus("discrepanciesStatus", `خطأ في فحص الفروق: ${err.message}`, "err");
+      }
+    }
+
+    async function loadExpiringStock() {
+      if (!token) return;
+      const daysAhead = Number(document.getElementById("expiryDaysAhead").value || 90);
+      try {
+        setStatus("expiringStatus", "جاري فحص الصلاحيات...", "info");
+        expiringData = await apiFetch(`/api/v1/stock/expiring?daysAhead=${encodeURIComponent(daysAhead)}&top=50`);
+        const tbody = document.getElementById("expiringBody");
+
+        if (!expiringData || !expiringData.length) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد أصناف منتهية أو قريبة الانتهاء.</td></tr>`;
+        } else {
+          tbody.innerHTML = expiringData.map(e => {
+            const dt = e.itemExpiryDate ? String(e.itemExpiryDate).slice(0, 10) : "-";
+            const days = Number(e.daysToExpiry || 0);
+            return `
+              <tr>
+                <td>${e.itemCode || ""}</td>
+                <td>${e.itemName || ""}</td>
+                <td>${dt}</td>
+                <td class="num">${fmtNum(e.itemQty)}</td>
+                <td class="num neg">${fmtNum(e.totalCostAtRisk)}</td>
+                <td class="num ${days <= 0 ? "neg" : "zero"}">${fmtInt(days)}</td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        updateAuditKpi();
+        setStatus("expiringStatus", `تم تحميل ${expiringData.length} سجلاً.`, "ok");
+      } catch (err) {
+        setStatus("expiringStatus", `خطأ في فحص الصلاحيات: ${err.message}`, "err");
+      }
+    }
+
+    function updateAuditKpi() {
+      document.getElementById("kpiAuditAlerts").textContent = `${fmtInt(discrepanciesData.length)} / ${fmtInt(expiringData.length)}`;
+    }
+
+    function updateKpis() {
+      let costSum = 0;
+      let saleSum = 0;
+      let zeroOrNeg = 0;
+
+      for (const r of stockData) {
+        const qty = Number(r.nowQty || 0);
+        const cost = Number(r.nowCostPrice || 0);
+        const sale = Number(r.salePrice || 0);
+        costSum += qty * cost;
+        saleSum += qty * sale;
+        if (qty <= 0) zeroOrNeg++;
+      }
+
+      document.getElementById("kpiTotalBalances").textContent = fmtInt(stockData.length);
+      document.getElementById("kpiCostValue").textContent = fmtNum(costSum);
+      document.getElementById("kpiSaleValue").textContent = fmtNum(saleSum);
+      document.getElementById("kpiZeroOrNeg").textContent = fmtInt(zeroOrNeg);
+      updateAuditKpi();
+    }
+
+    function prepareTxFromStock(itemCode, unitPrice, salePrice) {
+      document.getElementById("txBranch").value = document.getElementById("branchCode").value.trim() || "100";
+      document.getElementById("txStore").value = document.getElementById("storeCode").value.trim() || "100";
+      document.getElementById("txItemCode").value = itemCode;
+      document.getElementById("txUnitPrice").value = unitPrice;
+      document.getElementById("txSalePrice").value = salePrice;
+      setStatus("txStatus", `تم تجهيز الصنف (${itemCode}) لترحيل الحركة.`, "info");
+      const txTabBtn = document.querySelector('.tab-btn[data-tab="panel-tx"]');
+      switchTab("panel-tx", txTabBtn);
+    }
+
+    function resetTxForm() {
+      document.getElementById("txItemCode").value = "";
+      document.getElementById("txQtyDelta").value = "0";
+      document.getElementById("txUnitPrice").value = "0";
+      document.getElementById("txSalePrice").value = "0";
+      document.getElementById("txExpiryDate").value = "";
+      setStatus("txStatus", "", "info");
+    }
+
+    async function postStockTx() {
+      if (!token) return setStatus("txStatus", "يرجى تسجيل الدخول أولاً.", "err");
+
+      const expVal = document.getElementById("txExpiryDate").value;
+      const payload = {
+        branchCode: document.getElementById("txBranch").value.trim(),
+        docCode: document.getElementById("txDocCode").value.trim(),
+        docNumber: Number(document.getElementById("txDocNumber").value || 1),
+        docDate: document.getElementById("txDocDate").value,
+        storeCode: document.getElementById("txStore").value.trim(),
+        itemCode: document.getElementById("txItemCode").value.trim(),
+        qtyDelta: Number(document.getElementById("txQtyDelta").value || 0),
+        unitPrice: Number(document.getElementById("txUnitPrice").value || 0),
+        salePrice: Number(document.getElementById("txSalePrice").value || 0),
+        itemExpiryDate: expVal ? expVal : null
+      };
+
+      if (!payload.branchCode || !payload.storeCode || !payload.itemCode || !payload.docCode) {
+        return setStatus("txStatus", "يرجى استكمال حقول الفرع والمخزن والمستند وكود الصنف.", "err");
+      }
+
+      try {
+        setStatus("txStatus", "جاري ترحيل الحركة...", "info");
+        const res = await apiFetch("/api/v1/stock/transactions", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        setStatus("txStatus", res.message || "تم ترحيل الحركة وتحديث الرصيد بنجاح.", "ok");
+        await loadStock();
+      } catch (err) {
+        setStatus("txStatus", `فشل الترحيل: ${err.message}`, "err");
+      }
+    }
+
+    function calcShiftNet() {
+      const sales = Number(document.getElementById("shSales").value || 0);
+      const ret = Number(document.getElementById("shReturns").value || 0);
+      document.getElementById("shNetLabel").textContent = `الصافي: ${fmtNum(sales - ret)}`;
+    }
+
+    async function closeShift() {
+      if (!token) return setStatus("shStatus", "يرجى تسجيل الدخول أولاً.", "err");
+
+      const sales = Number(document.getElementById("shSales").value || 0);
+      const ret = Number(document.getElementById("shReturns").value || 0);
+      const cashInHand = Number(document.getElementById("shCashInHand").value || 0);
+
+      const payload = {
+        branchCode: document.getElementById("shBranch").value.trim(),
+        cashierCode: document.getElementById("shCashier").value.trim(),
+        paymentType: document.getElementById("shPayType").value.trim() || "CASH",
+        transTime: new Date().toISOString(),
+        moneyValue1: sales,
+        moneyValue2: ret,
+        upToSalesDocNumber: 0,
+        userCashInHand: cashInHand,
+        moneyValueSales: sales,
+        moneyValueRet: ret,
+        currency: 1,
+        rateAvg: 1,
+        bankCode: null
+      };
+
+      try {
+        setStatus("shStatus", "جاري إقفال الوردية...", "info");
+        const res = await apiFetch("/api/v1/shifts/close", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        calcShiftNet();
+        setStatus("shStatus", res.message || "تم حفظ إقفال الوردية بنجاح.", "ok");
+      } catch (err) {
+        setStatus("shStatus", `فشل إقفال الوردية: ${err.message}`, "err");
+      }
+    }
+
+    async function loadDailySales() {
+      if (!token) return;
+      const branch = document.getElementById("branchCode").value.trim();
+      const date = document.getElementById("salesDate").value || todayIso;
+      const tbody = document.getElementById("salesBody");
+
+      try {
+        const rows = await apiFetch(`/api/v1/reports/sales-daily?branchCode=${encodeURIComponent(branch)}&date=${encodeURIComponent(date)}`);
+        if (!rows || !rows.length) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا توجد مبيعات مسجلة لهذا التاريخ.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td>${String(r.saleDate || "").slice(0, 10)}</td>
+            <td>${r.docCode || ""} - ${r.docNumber ?? ""}</td>
+            <td>${r.paymentType || ""}</td>
+            <td>${r.userCode || ""}</td>
+            <td class="num">${fmtNum(r.totalPayment)}</td>
+          </tr>
+        `).join("");
+      } catch {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">تعذر جلب تقرير المبيعات اليومية.</td></tr>`;
+      }
+    }
+  </script>
+</body>
+</html>
