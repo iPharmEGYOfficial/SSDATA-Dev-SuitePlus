@@ -6,7 +6,7 @@ namespace Ssdata.Api.Services;
 
 public class SsdataRepository
 {
-    private const int DefaultReadTimeoutSeconds = 45;
+    private const int DefaultReadTimeoutSeconds = 90;
     private const int DefaultWriteTimeoutSeconds = 60;
 
     private readonly string _connectionString;
@@ -18,11 +18,13 @@ public class SsdataRepository
         _connectionString = configuration.GetConnectionString("SsdataConnection")
             ?? throw new InvalidOperationException("Connection string 'SsdataConnection' is missing.");
 
-        _readCommandTimeoutSeconds = configuration.GetValue<int?>("Database:ReadCommandTimeoutSeconds")
-            ?? DefaultReadTimeoutSeconds;
+        _readCommandTimeoutSeconds = Math.Max(
+            90,
+            configuration.GetValue<int?>("Database:ReadCommandTimeoutSeconds") ?? DefaultReadTimeoutSeconds);
 
-        _writeCommandTimeoutSeconds = configuration.GetValue<int?>("Database:WriteCommandTimeoutSeconds")
-            ?? DefaultWriteTimeoutSeconds;
+        _writeCommandTimeoutSeconds = Math.Max(
+            60,
+            configuration.GetValue<int?>("Database:WriteCommandTimeoutSeconds") ?? DefaultWriteTimeoutSeconds);
     }
 
     public async Task<bool> CheckHealthAsync(CancellationToken ct)
@@ -32,7 +34,7 @@ public class SsdataRepository
 
         await using var cmd = new SqlCommand("SELECT 1;", conn)
         {
-            CommandTimeout = Math.Min(10, _readCommandTimeoutSeconds)
+            CommandTimeout = Math.Min(15, _readCommandTimeoutSeconds)
         };
 
         var result = await cmd.ExecuteScalarAsync(ct);
@@ -197,7 +199,7 @@ public class SsdataRepository
 
         await using var cmd = new SqlCommand(sql, conn)
         {
-            CommandTimeout = _readCommandTimeoutSeconds
+            CommandTimeout = Math.Max(90, _readCommandTimeoutSeconds)
         };
         cmd.Parameters.Add("@branchcode", SqlDbType.VarChar, 5).Value = normalizedBranch;
         cmd.Parameters.Add("@storecode", SqlDbType.VarChar, 3).Value = (object?)normalizedStore ?? DBNull.Value;
@@ -272,9 +274,13 @@ public class SsdataRepository
         await using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct);
 
-        var normalizedPaymentType = string.IsNullOrWhiteSpace(req.PaymentType)
-            ? "CASH"
-            : req.PaymentType.Trim().ToUpperInvariant();
+        var rawPay = (req.PaymentType ?? string.Empty).Trim().ToUpperInvariant();
+        var normalizedPaymentType = rawPay switch
+        {
+            "" or "10" or "CA" or "CASH" => "10",
+            "30" or "CC" or "CR" or "CARD" or "VISA" or "MADA" => "30",
+            _ => rawPay.Length > 2 ? rawPay[..2] : rawPay
+        };
 
         await using var cmd = new SqlCommand(sql, conn)
         {
@@ -282,7 +288,7 @@ public class SsdataRepository
         };
         cmd.Parameters.Add("@branchcode", SqlDbType.VarChar, 5).Value = req.BranchCode.Trim();
         cmd.Parameters.Add("@cashiercode", SqlDbType.VarChar, 5).Value = req.CashierCode.Trim();
-        cmd.Parameters.Add("@paymenttype", SqlDbType.VarChar, 10).Value = normalizedPaymentType;
+        cmd.Parameters.Add("@paymenttype", SqlDbType.VarChar, 2).Value = normalizedPaymentType;
         cmd.Parameters.Add("@trans_time", SqlDbType.DateTime).Value = req.TransTime;
         AddDecimalParam(cmd, "@moneyvalue1", req.MoneyValue1, 18, 4);
         AddDecimalParam(cmd, "@moneyvalue2", req.MoneyValue2, 18, 4);

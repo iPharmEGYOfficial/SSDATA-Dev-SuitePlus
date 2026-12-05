@@ -67,6 +67,14 @@ static bool HasBranchAccess(ClaimsPrincipal user, string branchCode)
     return string.Equals(userBranch, branchCode, StringComparison.OrdinalIgnoreCase);
 }
 
+static IResult CreateSqlTimeoutResult(string operationName) =>
+    Results.Json(
+        new
+        {
+            error = $"انتهت مهلة تنفيذ استعلام قاعدة البيانات أثناء ({operationName}) (Execution Timeout - Error -2). أعد المحاولة أو راجع فهارس الجداول."
+        },
+        statusCode: StatusCodes.Status504GatewayTimeout);
+
 app.MapGet("/api/v1/health", async (SsdataRepository repo, CancellationToken ct) =>
 {
     try
@@ -86,42 +94,49 @@ app.MapGet("/api/v1/health", async (SsdataRepository repo, CancellationToken ct)
 
 app.MapPost("/api/v1/auth/login", async (LoginRequest req, SsdataRepository repo, CancellationToken ct) =>
 {
-    var user = await repo.ValidateUserAsync(req.UserId, req.Password, ct);
-    if (user is null)
-        return Results.Unauthorized();
-
-    var expires = DateTime.UtcNow.AddMinutes(builder.Configuration.GetValue<int>("Jwt:ExpireMinutes", 480));
-    var claims = new[]
+    try
     {
-        new Claim(JwtRegisteredClaimNames.Sub, user.Value.UserId),
-        new Claim("usercode", user.Value.UserCode),
-        new Claim("usergroup", user.Value.UserGroup.ToString()),
-        new Claim("branchcode", user.Value.BranchCode),
-        new Claim("storecode", user.Value.StoreCode ?? string.Empty)
-    };
+        var user = await repo.ValidateUserAsync(req.UserId, req.Password, ct);
+        if (user is null)
+            return Results.Unauthorized();
 
-    var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
-    var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var expires = DateTime.UtcNow.AddMinutes(builder.Configuration.GetValue<int>("Jwt:ExpireMinutes", 480));
+        var claims = new[]
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, user.Value.UserId),
+            new Claim("usercode", user.Value.UserCode),
+            new Claim("usergroup", user.Value.UserGroup.ToString()),
+            new Claim("branchcode", user.Value.BranchCode),
+            new Claim("storecode", user.Value.StoreCode ?? string.Empty)
+        };
 
-    var tokenDescriptor = new JwtSecurityToken(
-        issuer: jwtIssuer,
-        audience: jwtAudience,
-        claims: claims,
-        expires: expires,
-        signingCredentials: creds
-    );
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-    var tokenString = new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
+        var tokenDescriptor = new JwtSecurityToken(
+            issuer: jwtIssuer,
+            audience: jwtAudience,
+            claims: claims,
+            expires: expires,
+            signingCredentials: creds
+        );
 
-    return Results.Ok(new LoginResponse(
-        Token: tokenString,
-        ExpiresAtUtc: expires,
-        UserId: user.Value.UserId,
-        UserCode: user.Value.UserCode,
-        UserGroup: user.Value.UserGroup,
-        BranchCode: user.Value.BranchCode,
-        StoreCode: user.Value.StoreCode
-    ));
+        var tokenString = new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
+
+        return Results.Ok(new LoginResponse(
+            Token: tokenString,
+            ExpiresAtUtc: expires,
+            UserId: user.Value.UserId,
+            UserCode: user.Value.UserCode,
+            UserGroup: user.Value.UserGroup,
+            BranchCode: user.Value.BranchCode,
+            StoreCode: user.Value.StoreCode
+        ));
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("تسجيل الدخول");
+    }
 });
 
 app.MapGet("/api/v1/items", async (
@@ -132,13 +147,20 @@ app.MapGet("/api/v1/items", async (
     SsdataRepository repo,
     CancellationToken ct) =>
 {
-    var items = await repo.GetItemsAsync(
-        search,
-        page == 0 ? 1 : page,
-        pageSize == 0 ? 50 : pageSize,
-        updatedAfter,
-        ct);
-    return Results.Ok(items);
+    try
+    {
+        var items = await repo.GetItemsAsync(
+            search,
+            page == 0 ? 1 : page,
+            pageSize == 0 ? 50 : pageSize,
+            updatedAfter,
+            ct);
+        return Results.Ok(items);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("جلب كتالوج الأصناف");
+    }
 }).RequireAuthorization();
 
 app.MapGet("/api/v1/stock/balances", async (
@@ -152,8 +174,15 @@ app.MapGet("/api/v1/stock/balances", async (
     if (!HasBranchAccess(user, branchCode))
         return Results.Forbid();
 
-    var balances = await repo.GetStockBalancesAsync(branchCode, storeCode, itemCode, ct);
-    return Results.Ok(balances);
+    try
+    {
+        var balances = await repo.GetStockBalancesAsync(branchCode, storeCode, itemCode, ct);
+        return Results.Ok(balances);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("جلب أرصدة المخزون");
+    }
 }).RequireAuthorization();
 
 app.MapPost("/api/v1/stock/transactions", async (
@@ -171,6 +200,10 @@ app.MapPost("/api/v1/stock/transactions", async (
     {
         await repo.PostStockLineAsync(req, userCode, ct);
         return Results.Ok(new { message = "تم ترحيل الحركة وتحديث الرصيد بنجاح." });
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("ترحيل حركة المخزون");
     }
     catch (SqlException ex)
     {
@@ -194,6 +227,10 @@ app.MapPost("/api/v1/shifts/close", async (
         await repo.CloseShiftAsync(req, userCode, ct);
         return Results.Ok(new { message = "تم حفظ إقفال الوردية بنجاح." });
     }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("إقفال الوردية");
+    }
     catch (SqlException ex)
     {
         return Results.BadRequest(new { error = ex.Message });
@@ -210,16 +247,30 @@ app.MapGet("/api/v1/reports/sales-daily", async (
     if (!HasBranchAccess(user, branchCode))
         return Results.Forbid();
 
-    var summary = await repo.GetDailySalesAsync(branchCode, date ?? DateTime.Today, ct);
-    return Results.Ok(summary);
+    try
+    {
+        var summary = await repo.GetDailySalesAsync(branchCode, date ?? DateTime.Today, ct);
+        return Results.Ok(summary);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("تقرير المبيعات اليومية");
+    }
 }).RequireAuthorization();
 
 app.MapGet("/api/v1/reports/monthly-overview", async (
     SsdataRepository repo,
     CancellationToken ct) =>
 {
-    var overview = await repo.GetMonthlyOverviewAsync(ct);
-    return Results.Ok(overview);
+    try
+    {
+        var overview = await repo.GetMonthlyOverviewAsync(ct);
+        return Results.Ok(overview);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("التقرير الشهري");
+    }
 }).RequireAuthorization();
 
 app.MapGet("/api/v1/reports/top-items", async (
@@ -227,16 +278,30 @@ app.MapGet("/api/v1/reports/top-items", async (
     SsdataRepository repo,
     CancellationToken ct) =>
 {
-    var topItems = await repo.GetTopItemsAsync(top ?? 30, ct);
-    return Results.Ok(topItems);
+    try
+    {
+        var topItems = await repo.GetTopItemsAsync(top ?? 30, ct);
+        return Results.Ok(topItems);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("أفضل الأصناف");
+    }
 }).RequireAuthorization();
 
 app.MapGet("/api/v1/reports/users-performance", async (
     SsdataRepository repo,
     CancellationToken ct) =>
 {
-    var usersPerf = await repo.GetUsersPerformanceAsync(ct);
-    return Results.Ok(usersPerf);
+    try
+    {
+        var usersPerf = await repo.GetUsersPerformanceAsync(ct);
+        return Results.Ok(usersPerf);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("أداء المستخدمين");
+    }
 }).RequireAuthorization();
 
 app.MapGet("/api/v1/reports/customers-summary", async (
@@ -244,8 +309,15 @@ app.MapGet("/api/v1/reports/customers-summary", async (
     SsdataRepository repo,
     CancellationToken ct) =>
 {
-    var customers = await repo.GetCustomersSummaryAsync(top ?? 30, ct);
-    return Results.Ok(customers);
+    try
+    {
+        var customers = await repo.GetCustomersSummaryAsync(top ?? 30, ct);
+        return Results.Ok(customers);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("ملخص العملاء");
+    }
 }).RequireAuthorization();
 
 app.MapGet("/api/v1/stock/discrepancies", async (
@@ -253,8 +325,15 @@ app.MapGet("/api/v1/stock/discrepancies", async (
     SsdataRepository repo,
     CancellationToken ct) =>
 {
-    var discrepancies = await repo.GetStockDiscrepanciesAsync(top ?? 30, ct);
-    return Results.Ok(discrepancies);
+    try
+    {
+        var discrepancies = await repo.GetStockDiscrepanciesAsync(top ?? 30, ct);
+        return Results.Ok(discrepancies);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("فروق أرصدة المخزون");
+    }
 }).RequireAuthorization();
 
 app.MapGet("/api/v1/stock/expiring", async (
@@ -263,8 +342,15 @@ app.MapGet("/api/v1/stock/expiring", async (
     SsdataRepository repo,
     CancellationToken ct) =>
 {
-    var expiring = await repo.GetExpiringStockAsync(daysAhead ?? 90, top ?? 30, ct);
-    return Results.Ok(expiring);
+    try
+    {
+        var expiring = await repo.GetExpiringStockAsync(daysAhead ?? 90, top ?? 30, ct);
+        return Results.Ok(expiring);
+    }
+    catch (SqlException ex) when (ex.Number == -2)
+    {
+        return CreateSqlTimeoutResult("الأصناف المنتهية أو قريبة الانتهاء");
+    }
 }).RequireAuthorization();
 
 app.Run();
